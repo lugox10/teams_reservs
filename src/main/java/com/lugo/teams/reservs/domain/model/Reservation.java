@@ -10,7 +10,6 @@ import java.util.List;
 
 @Entity
 @Table(name = "reservations", indexes = {
-        @Index(columnList = "field_id, time_slot_id"),
         @Index(columnList = "user_name"),
         @Index(columnList = "venue_id")
 })

@@ -1,4 +1,4 @@
-package com.lugo.teams.reservs.infrastructure.web.controller;
+package com.lugo.teams.reservs.infrastructure.web;
 
 import com.lugo.teams.reservs.application.dto.payment.PaymentCallbackDTO;
 import com.lugo.teams.reservs.application.dto.payment.PaymentResultDTO;

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Registro de Dueño de Complejo', ~{::section})}">
+
+<head>
+    <title th:fragment="titulo">Registro de Dueño de Complejo</title>
+</head>
+
+<body>
+<section th:fragment="section" class="bg-light py-5">
+    <div class="container" style="max-width: 800px;">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white text-center py-4">
+                <h1 class="h3 mb-2">⚽ Registro de Dueño de Complejo</h1>
+                <p class="mb-0">Crea tu cuenta y empieza a gestionar tus canchas</p>
+            </div>
+            <div class="card-body p-4">
+                <form th:action="@{/owners/register}" th:object="${ownerRequest}" method="post" class="row g-3">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                    <div class="col-12">
+                        <hr class="my-2">
+                        <h5 class="mb-3"><i class="bi bi-person-circle me-2"></i> Datos de acceso</h5>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Username *</label>
+                        <input type="text" th:field="*{username}" class="form-control" required>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Email *</label>
+                        <input type="email" th:field="*{email}" class="form-control" required>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Contraseña *</label>
+                        <input type="password" th:field="*{password}" class="form-control" required>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <hr class="my-2">
+                        <h5 class="mb-3"><i class="bi bi-building me-2"></i> Datos del negocio</h5>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Nombre comercial *</label>
+                        <input type="text" th:field="*{name}" class="form-control" required>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Razón social</label>
+                        <input type="text" th:field="*{businessName}" class="form-control">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">NIT</label>
+                        <input type="text" th:field="*{nit}" class="form-control">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" th:field="*{phone}" class="form-control">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Dirección</label>
+                        <input type="text" th:field="*{address}" class="form-control">
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary w-100 py-2">Registrar como Owner</button>
+                    </div>
+                    <div class="col-12 text-center mt-3">
+                        <small>¿Ya tienes cuenta? <a th:href="@{/teams-reservs/login}">Inicia sesión aquí</a></small>
+                    </div>
+                    <div class="col-12 text-center mt-2">
+                        <small>¿Quieres registrarte como jugador? <a th:href="@{/reserv-users/register}">Registro de usuario</a></small>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

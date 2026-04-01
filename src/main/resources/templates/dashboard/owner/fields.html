@@ -1,54 +1,146 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="es"
+      th:replace="~{layout :: layout('Canchas del complejo', ~{::section})}">
+
 <head>
-    <meta charset="UTF-8">
-    <title>Canchas del complejo</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <title th:fragment="titulo">Canchas del complejo</title>
 </head>
+
 <body>
-<div th:replace="fragments/navbar :: navbar"></div>
+<section th:fragment="section">
+    <div class="container py-4">
+        <!-- Mensajes flash (toast ya maneja esto, pero se dejan por compatibilidad) -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
 
-<div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h1 th:text="${venue.name}">Complejo</h1>
+            <a th:href="@{/dashboard/owner/venues/{id}/fields/new(id=${venue.id})}"
+               class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i> Crear cancha
+            </a>
+        </div>
+        <p class="text-muted">Canchas registradas</p>
 
-    <h1 th:text="${venue.name}">Complejo</h1>
-    <p class="text-muted">Canchas registradas</p>
+        <div class="row g-4">
+            <div th:if="${#lists.isEmpty(fields)}" class="col-12">
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle me-2"></i> Este complejo aún no tiene canchas.
+                </div>
+            </div>
+            <div th:each="field : ${fields}" class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <!-- Carrusel de fotos de la cancha -->
+                    <div th:id="'carousel-' + ${field.id}" class="carousel slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <!-- Caso 1: hay fotos y son strings válidas -->
+                            <div th:if="${field.photos != null and !field.photos.isEmpty()}"
+                                 th:each="photo, iterStat : ${field.photos}"
+                                 class="carousel-item" th:classappend="${iterStat.index == 0} ? 'active' : ''">
+                                <!-- Solo mostrar imagen si la ruta no es nula ni vacía -->
+                                <img th:if="${photo != null and photo != ''}"
+                                     th:src="@{${#strings.startsWith(photo, '/') ? photo : '/uploads/' + photo}}"
+                                     class="d-block w-100" style="height: 250px; object-fit: cover"
+                                     alt="Foto de la cancha">
+                                <!-- Si la ruta es inválida, mostrar placeholder -->
+                                <div th:unless="${photo != null and photo != ''}"
+                                     class="bg-secondary text-white text-center p-5 d-flex flex-column align-items-center justify-content-center"
+                                     style="height: 250px;">
+                                    <i class="bi bi-image fs-1 mb-2"></i>
+                                    <p>Imagen no disponible</p>
+                                </div>
+                            </div>
+                            <!-- Caso 2: no hay fotos, mostrar placeholder único -->
+                            <div th:unless="${field.photos != null and !field.photos.isEmpty()}" class="carousel-item active">
+                                <div class="bg-secondary text-white text-center p-5 d-flex flex-column align-items-center justify-content-center"
+                                     style="height: 250px;">
+                                    <i class="bi bi-image fs-1 mb-2"></i>
+                                    <p>Sin imagen</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Controles -->
+                        <button th:if="${field.photos != null and field.photos.size() > 1}"
+                                class="carousel-control-prev" type="button"
+                                th:attr="data-bs-target='#carousel-' + ${field.id}" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Anterior</span>
+                        </button>
+                        <button th:if="${field.photos != null and field.photos.size() > 1}"
+                                class="carousel-control-next" type="button"
+                                th:attr="data-bs-target='#carousel-' + ${field.id}" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Siguiente</span>
+                        </button>
+                    </div>
 
-    <a th:href="@{/dashboard/owner/venues/{id}/fields/new(id=${venue.id})}"
-       class="btn btn-primary mb-3">
-        ➕ Crear cancha
-    </a>
+                    <div class="card-body">
+                        <h5 class="card-title" th:text="${field.name}">Nombre</h5>
+                        <div class="mb-2">
+                            <span class="badge bg-secondary" th:text="${field.fieldType}">F7</span>
+                            <span class="badge bg-secondary" th:text="${field.surface}">Sintética</span>
+                        </div>
+                        <p class="card-text mb-1">
+                            <strong>Capacidad:</strong> <span th:text="${field.capacityPlayers}">0</span> jugadores<br>
+                            <strong>Precio:</strong> $ <span th:text="${field.pricePerHour}">0</span> COP/hora<br>
+                            <strong>Horario:</strong> <span th:text="${field.openHour} + ':00 - ' + ${field.closeHour} + ':00'">6:00 - 23:00</span>
+                        </p>
+                    </div>
 
-    <table class="table table-striped">
-        <thead>
-        <tr>
-            <th>Nombre</th>
-            <th>Tipo</th>
-            <th>Superficie</th>
-            <th>Jugadores</th>
-            <th>Precio / hora</th>
-        </tr>
-        </thead>
-        <tbody>
+                    <div class="card-footer bg-transparent border-top-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">
+                                <i class="bi bi-clock me-1"></i> <span th:text="${field.slotMinutes}">60</span> min/slot
+                            </span>
+                            <div>
+                                <!-- Botón Editar -->
+                                <a th:href="@{|/dashboard/owner/venues/${venue.id}/fields/${field.id}/edit|}"
+                                   class="btn btn-sm btn-outline-primary me-1"
+                                   data-bs-toggle="tooltip" title="Editar cancha">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <!-- Botón Eliminar -->
+                                <form th:action="@{|/dashboard/owner/venues/${venue.id}/fields/${field.id}/delete|}"
+                                      method="post"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('¿Estás seguro de eliminar la cancha \'' + [[${field.name}]] + '\'? Esta acción no se puede deshacer.');">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="tooltip" title="Eliminar cancha"
+                                            onclick="return confirm('¿Estás seguro de eliminar la cancha \'' + [[${field.name}]] + '\'? Esta acción no se puede deshacer.');">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <tr th:each="field : ${fields}">
-            <td th:text="${field.name}">Cancha</td>
-            <td th:text="${field.fieldType}">F7</td>
-            <td th:text="${field.surface}">Sintética</td>
-            <td th:text="${field.capacityPlayers}">14</td>
-            <td>$ <span th:text="${field.pricePerHour}">0</span></td>
-        </tr>
+        <div class="mt-4">
+            <a th:href="@{/dashboard/owner/venues}" class="btn btn-outline-secondary">
+                ← Volver a complejos
+            </a>
+        </div>
+    </div>
 
-        <tr th:if="${#lists.isEmpty(fields)}">
-            <td colspan="5">Este complejo aún no tiene canchas.</td>
-        </tr>
-
-        </tbody>
-    </table>
-
-    <a th:href="@{/dashboard/owner/venues}"
-       class="btn btn-outline-secondary">
-        ← Volver a complejos
-    </a>
-</div>
+    <!-- Contenido de ayuda -->
+    <div id="pageGuideContent" style="display: none;">
+        <h6>⚽ Canchas del complejo</h6>
+        <p>Aquí puedes ver las canchas registradas en este complejo. Puedes crear nuevas canchas o editarlas.</p>
+        <ul>
+            <li><strong>Crear cancha:</strong> Haz clic en el botón "Crear cancha".</li>
+            <li><strong>Fotos:</strong> Si subiste fotos al crear, se mostrarán en un carrusel.</li>
+            <li><strong>Editar:</strong> Cada cancha tiene un botón para editar sus datos.</li>
+        </ul>
+    </div>
+</section>
 </body>
 </html>

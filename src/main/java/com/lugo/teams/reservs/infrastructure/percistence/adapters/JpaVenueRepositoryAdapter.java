@@ -43,6 +43,11 @@ public class JpaVenueRepositoryAdapter implements VenueRepository {
     }
 
     @Override
+    public void delete(Venue venue) {
+        repo.delete(venue);
+    }
+
+    @Override
     public int countByOwnerId(Long id) {
         return repo.countByOwnerId(id);
     }

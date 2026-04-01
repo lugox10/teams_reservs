@@ -1,4 +1,4 @@
-package com.lugo.teams.reservs.infrastructure.web.controller;
+package com.lugo.teams.reservs.infrastructure.web;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;

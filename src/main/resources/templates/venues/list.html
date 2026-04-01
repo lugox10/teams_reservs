@@ -28,7 +28,11 @@
                         <span th:text="'Canchas: ' + ${v.fieldsCount}">Canchas</span>
                     </p>
                     <div class="mt-auto">
-                        <a th:href="@{|/venues/${v.id}|}" class="btn btn-primary btn-sm">Ver complejo</a>
+                        <!-- 🔽 Preserva los parámetros originales de la URL (query string) 🔽 -->
+                        <a th:href="@{|/venues/${v.id}?${#httpServletRequest.queryString}|}"
+                           class="btn btn-primary btn-sm">
+                            Ver complejo
+                        </a>
                     </div>
                 </div>
             </div>

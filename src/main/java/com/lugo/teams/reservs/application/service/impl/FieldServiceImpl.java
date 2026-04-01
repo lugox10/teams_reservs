@@ -8,6 +8,7 @@ import com.lugo.teams.reservs.application.mapper.FieldMapper;
 import com.lugo.teams.reservs.domain.model.Field;
 import com.lugo.teams.reservs.domain.model.Venue;
 import com.lugo.teams.reservs.domain.repository.FieldRepository;
+import com.lugo.teams.reservs.domain.repository.ReservationRepository;
 import com.lugo.teams.reservs.domain.repository.VenueRepository;
 import com.lugo.teams.reservs.application.service.FieldService;
 import com.lugo.teams.reservs.application.service.ReservationService;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +39,7 @@ public class FieldServiceImpl implements FieldService {
     private final FieldMapper mapper;
     private final MeterRegistry meterRegistry;
     private final ReservationService reservationService;
+    private final ReservationRepository reservationRepository;
 
     @Override
     @Transactional
@@ -148,5 +151,18 @@ public class FieldServiceImpl implements FieldService {
         if (id == null) throw new BadRequestException("id es requerido");
         var list = fieldRepository.findByVenueId(id);
         return list == null ? List.of() : list.stream().map(mapper::toSummary).collect(Collectors.toList());
+    }
+
+    @Override
+    public void deleteField(Long id) {
+        Field field = fieldRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Cancha no encontrada"));
+
+        // Verificar reservas futuras usando el repositorio de reservas
+        if (reservationRepository.existsByFieldIdAndStartDateTimeAfter(id, LocalDateTime.now())) {
+            throw new IllegalStateException("No se puede eliminar la cancha porque tiene reservas programadas en el futuro.");
+        }
+
+        fieldRepository.deleteById(id);
     }
 }

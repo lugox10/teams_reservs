@@ -1,14 +1,11 @@
-package com.lugo.teams.reservs.infrastructure.web.controller;
+package com.lugo.teams.reservs.infrastructure.web;
 
-import com.lugo.teams.reservs.application.dto.field.FieldDTO;
 import com.lugo.teams.reservs.application.dto.field.FieldDetailDTO;
 import com.lugo.teams.reservs.application.dto.reserv.ReservationResponseDTO;
 import com.lugo.teams.reservs.application.dto.reserv.ReservationRequestDTO;
-import com.lugo.teams.reservs.application.dto.slot.TimeSlotDTO;
 import com.lugo.teams.reservs.application.dto.venue.VenueResponseDTO;
 import com.lugo.teams.reservs.application.service.FieldService;
 import com.lugo.teams.reservs.application.service.ReservationService;
-import com.lugo.teams.reservs.application.service.TimeSlotService;
 import com.lugo.teams.reservs.application.service.VenueService;
 import com.lugo.teams.reservs.application.service.PaymentService;
 import com.lugo.teams.reservs.application.service.ReservUserService;
@@ -27,7 +24,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.util.List;
-import java.util.Optional;
 
 @Controller
 @RequiredArgsConstructor

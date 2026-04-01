@@ -19,4 +19,5 @@ public class VenueListDTO {
     private boolean allowBankTransfer;
     private boolean allowOnlinePayment;
     private Integer fieldsCount;
+    private String timeZone;
 }

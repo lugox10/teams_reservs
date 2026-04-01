@@ -27,10 +27,11 @@ public class SecurityConfig {
             "/teams-reservs/login",
             "/teams-reservs/api/auth/**",
             "/api/auth/**",
-            "/css/**",
+            "/static/css/**",
             "/js/**",
             "/images/**",
             "/reserv-users/**",
+            "/owners/**",                // <-- NUEVA: registro de owners
             "/error",
             "/teams-reservs/debug/**"
     };
@@ -73,7 +74,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
 
-                // Form login (mantener tu flujo actual)
+                // Form login
                 .formLogin(form -> form
                         .loginPage("/teams-reservs/login")
                         .loginProcessingUrl("/teams-reservs/login")
@@ -91,7 +92,7 @@ public class SecurityConfig {
                         .permitAll()
                 )
 
-                // CSRF: ignorar para APIs y webhooks de pago (POSTs desde gateways)
+                // CSRF: ignorar para APIs y webhooks de pago
                 .csrf(csrf -> csrf
                         .ignoringRequestMatchers(
                                 new AntPathRequestMatcher("/teams-reservs/api/**"),
@@ -100,19 +101,14 @@ public class SecurityConfig {
                         )
                 );
 
-        // Opcional: harden headers si lo necesitás
-        // http.headers().frameOptions().sameOrigin();
-
         return http.build();
     }
 
-    // Password encoder (static bean para evitar problemas con proxys)
     @Bean
     public static PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // Authentication manager (para inyección en servicios si hace falta)
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();

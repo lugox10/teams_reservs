@@ -136,5 +136,6 @@ public interface DataReservationRepository extends JpaRepository<Reservation, Lo
             @Param("to") LocalDateTime to
     );
 
+    boolean existsByFieldIdAndStartDateTimeAfter(Long fieldId, LocalDateTime dateTime);
 
 }

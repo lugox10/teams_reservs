@@ -1,72 +1,85 @@
-    package com.lugo.teams.reservs.application.dto.field;
-    import jakarta.validation.constraints.*;
-    import lombok.*;
+package com.lugo.teams.reservs.application.dto.field;
 
-    import java.math.BigDecimal;
-    import java.util.List;
-    import jakarta.validation.constraints.AssertTrue;
+import com.lugo.teams.reservs.domain.model.FieldType;
+import com.lugo.teams.reservs.domain.model.SurfaceType;
+import jakarta.validation.constraints.*;
+import lombok.*;
+import org.springframework.web.multipart.MultipartFile;
 
-    /**
-     * DTO para requests (create / update) con validaciones.
-     */
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @Builder
-    public class FieldRequestDTO {
+import java.math.BigDecimal;
+import java.util.List;
 
-        @NotNull(message = "venueId es obligatorio")
-        private Long venueId;
+/**
+ * DTO para crear/actualizar una cancha.
+ * Incluye los datos básicos y las fotos subidas (máximo 2).
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FieldRequestDTO {
 
-        @NotBlank(message = "name es obligatorio")
-        private String name;
+    // ---------- RELACIONES ----------
+    @NotNull(message = "venueId es obligatorio")
+    private Long venueId;
 
-        @NotNull(message = "fieldType es obligatorio")
-        private com.lugo.teams.reservs.domain.model.FieldType fieldType;
+    // ---------- DATOS BÁSICOS ----------
+    @NotBlank(message = "name es obligatorio")
+    private String name;
 
-        @NotNull(message = "surface es obligatorio")
-        private com.lugo.teams.reservs.domain.model.SurfaceType surface;
+    @NotNull(message = "surface es obligatorio")
+    private SurfaceType surface;
 
-        @NotNull(message = "capacityPlayers es obligatorio")
-        @Min(value = 1, message = "capacityPlayers mínimo 1")
-        private Integer capacityPlayers;
+    @NotNull(message = "capacityPlayers es obligatorio")
+    @Min(value = 1, message = "capacityPlayers mínimo 1")
+    private Integer capacityPlayers;
 
-        @NotNull(message = "pricePerHour es obligatorio")
-        @DecimalMin(value = "0.0", inclusive = false, message = "pricePerHour debe ser mayor que 0")
-        private BigDecimal pricePerHour;
+    @NotNull(message = "pricePerHour es obligatorio")
+    @DecimalMin(value = "0.0", inclusive = false, message = "pricePerHour debe ser mayor que 0")
+    private BigDecimal pricePerHour;
 
-        private Boolean active;
+    // ---------- CONFIGURACIÓN OPERATIVA ----------
+    @NotNull(message = "slotMinutes es obligatorio")
+    @Min(value = 1, message = "slotMinutes mínimo 1 (minutos)")
+    @Builder.Default
+    private Integer slotMinutes = 60;
 
-        private List<String> photos;
+    @NotNull(message = "openHour es obligatorio")
+    @Min(value = 0, message = "openHour mínimo 0")
+    @Max(value = 23, message = "openHour máximo 23")
+    @Builder.Default
+    private Integer openHour = 6;
 
-        @NotNull(message = "slotMinutes es obligatorio")
-        @Min(value = 1, message = "slotMinutes mínimo 1 (minutos)")
-        private Integer slotMinutes;
+    @NotNull(message = "closeHour es obligatorio")
+    @Min(value = 1, message = "closeHour mínimo 1")
+    @Max(value = 24, message = "closeHour máximo 24")
+    @Builder.Default
+    private Integer closeHour = 23;
 
-        @NotNull(message = "openHour es obligatorio")
-        @Min(value = 0, message = "openHour mínimo 0")
-        @Max(value = 23, message = "openHour máximo 23")
-        private Integer openHour;
+    @NotNull(message = "minBookingHours es obligatorio")
+    @Min(value = 1, message = "minBookingHours mínimo 1")
+    @Builder.Default
+    private Integer minBookingHours = 1;
 
-        @NotNull(message = "closeHour es obligatorio")
-        @Min(value = 1, message = "closeHour mínimo 1")
-        @Max(value = 24, message = "closeHour máximo 24")
-        private Integer closeHour;
+    // ---------- ESTADO ----------
+    @Builder.Default
+    private Boolean active = true;
 
-        @NotNull(message = "minBookingHours es obligatorio")
-        @Min(value = 1, message = "minBookingHours mínimo 1")
-        private Integer minBookingHours;
-        private BigDecimal lat;
-        private BigDecimal lng;
+    // ---------- FOTOS (persistidas) ----------
+    private List<String> photos;
 
-        /**
-         * Comprueba que la apertura sea menor que el cierre.
-         * Si tu convención es que closeHour es exclusivo, la regla sigue válida:
-         * openHour < closeHour
-         */
-        @AssertTrue(message = "openHour debe ser menor que closeHour")
-        private boolean isHoursRangeValid() {
-            if (openHour == null || closeHour == null) return true; // otros validadores marcan nulls
-            return openHour < closeHour;
-        }
+    // ---------- ARCHIVOS SUBIDOS (máximo 2) ----------
+    // No se valida con @NotNull porque es opcional
+    private List<MultipartFile> photoFiles;
+
+    // ---------- VALIDACIÓN DE HORARIO ----------
+    @AssertTrue(message = "openHour debe ser menor que closeHour")
+    private boolean isHoursRangeValid() {
+        if (openHour == null || closeHour == null) return true; // ya validados por @NotNull
+        return openHour < closeHour;
     }
+    @NotNull(message = "Debes seleccionar un tipo de cancha")
+    private FieldType fieldType;
+    // ---------- VALIDACIÓN DE CAPACIDAD (se puede añadir si se quiere) ----------
+    // ya está cubierta con @Min en capacityPlayers
+}

@@ -77,7 +77,7 @@ public interface ReservationRepository {
 
 
 
-
+    boolean existsByFieldIdAndStartDateTimeAfter(Long fieldId, LocalDateTime dateTime);
 
 
 }

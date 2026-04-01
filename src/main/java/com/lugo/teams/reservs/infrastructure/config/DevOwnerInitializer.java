@@ -1,4 +1,4 @@
-package com.lugo.teams.reservs.config;
+package com.lugo.teams.reservs.infrastructure.config;
 
 import com.lugo.teams.reservs.domain.model.Owner;
 import com.lugo.teams.reservs.domain.model.ReservUser;

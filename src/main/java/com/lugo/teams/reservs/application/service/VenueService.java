@@ -24,5 +24,9 @@ public interface VenueService {
     List<VenueResponseDTO> findActive();
 
     List<Venue> findEntitiesByOwnerId(Long ownerId);
+
+    void updateVenuePhoto(Long venueId, String photoUrl);
+
+    void deleteVenue(Long id);
 }
 

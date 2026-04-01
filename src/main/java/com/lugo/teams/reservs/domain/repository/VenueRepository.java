@@ -12,6 +12,6 @@ public interface VenueRepository {
     List<Venue> findByActiveTrue();
 
     Venue saveAndFlush(Venue venue);
-
+    void delete(Venue venue);
     int countByOwnerId(Long id);
 }

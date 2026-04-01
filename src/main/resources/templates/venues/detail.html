@@ -11,7 +11,8 @@
 
 <main class="container py-4" style="max-width:1100px;">
 
-    <a th:href="@{/venues}" class="btn btn-link mb-3">&larr; Volver a complejos</a>
+    <!-- Volver a complejos con query string preservado -->
+    <a th:href="@{|/venues?${#httpServletRequest.queryString}|}" class="btn btn-link mb-3">&larr; Volver a complejos</a>
 
     <div class="row">
 
@@ -81,7 +82,8 @@
 
                             <!-- Acciones -->
                             <div class="mt-auto d-flex gap-2">
-                                <a th:href="@{|/fields/${f.id}|}"
+                                <!-- 🔽 Botón Reservar con query string preservado 🔽 -->
+                                <a th:href="@{|/fields/${f.id}?${#httpServletRequest.queryString}|}"
                                    class="btn btn-primary btn-sm">
                                     Reservar
                                 </a>

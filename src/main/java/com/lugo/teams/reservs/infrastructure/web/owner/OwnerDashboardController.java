@@ -1,11 +1,14 @@
-package com.lugo.teams.reservs.infrastructure.web.controller;
+package com.lugo.teams.reservs.infrastructure.web.owner;
 
 import com.lugo.teams.reservs.application.dto.reserv.ReservationResponseDTO;
 import com.lugo.teams.reservs.application.dto.venue.VenueListDTO;
 import com.lugo.teams.reservs.application.dto.venue.VenueRequestDTO;
+import com.lugo.teams.reservs.application.dto.venue.VenueResponseDTO;
 import com.lugo.teams.reservs.application.service.OwnerDashboardService;
 import com.lugo.teams.reservs.application.service.VenueService;
 import com.lugo.teams.reservs.application.service.FieldService;
+import com.lugo.teams.reservs.application.service.storage.FileStorageService;
+import com.lugo.teams.reservs.shared.exception.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,10 +26,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Controlador del dashboard del Owner. Todas las vistas devuelven nombres
- * coherentes con las plantillas que tienes en templates/dashboard/owner/.
- */
 @Controller
 @RequestMapping("/dashboard/owner")
 @RequiredArgsConstructor
@@ -36,6 +35,7 @@ public class OwnerDashboardController {
     private final OwnerDashboardService ownerDashboardService;
     private final VenueService venueService;
     private final FieldService fieldService;
+    private final FileStorageService fileStorageService;
 
     @GetMapping({"", "/"})
     public String overview(
@@ -48,11 +48,9 @@ public class OwnerDashboardController {
             Model model) {
 
         try {
-            // Rango por defecto: -30 días .. +30 días (cambia aquí)
             from = (from != null) ? from : LocalDate.now().minusDays(30);
             to = (to != null) ? to : LocalDate.now().plusDays(30);
 
-            // Resolver ownerId desde auth si no viene
             if (ownerId == null) {
                 try {
                     ownerId = ownerDashboardService.getOwnerIdFromAuth(auth);
@@ -78,25 +76,12 @@ public class OwnerDashboardController {
                 return "dashboard/owner/overview";
             }
 
-            // Datos principales
             List<ReservationResponseDTO> reservations = ownerDashboardService.findReservationsByOwner(ownerId, from, to);
-
-            // DEBUG: imprime tamaño e ids para verificar
-            if (log.isDebugEnabled()) {
-                List<Long> ids = reservations == null ? List.of() :
-                        reservations.stream().map(ReservationResponseDTO::getId).collect(Collectors.toList());
-                List<Long> vids = reservations == null ? List.of() :
-                        reservations.stream().map(ReservationResponseDTO::getVenueId).collect(Collectors.toList());
-                log.debug("overview -> reservations.size={} ids={} venueIds={}", ids.size(), ids, vids);
-            }
-
             Map<Long, Double> revenue = ownerDashboardService.getMonthlyRevenueByVenue(ownerId, to.getYear(), to.getMonthValue());
             Map<String, Object> metrics = ownerDashboardService.getOwnerOverviewMetrics(ownerId, from, to);
-
             if (revenue == null) revenue = Map.of();
             if (metrics == null) metrics = defaultMetrics();
 
-            // normaliza occupancyRate en metrics (asegura Double)
             double occupancyRateDouble = 0.0;
             Object occObj = metrics.get("occupancyRate");
             if (occObj instanceof Number n) occupancyRateDouble = n.doubleValue();
@@ -106,16 +91,13 @@ public class OwnerDashboardController {
             metrics.put("occupancyRate", occupancyRateDouble);
             int occupancyRatePercent = (int) Math.round(occupancyRateDouble * 100);
 
-            // métricas por venue
             Map<Long, Map<String, Object>> metricsByVenue = ownerDashboardService.getMetricsByVenue(ownerId, from, to);
             if (metricsByVenue == null) metricsByVenue = Map.of();
 
-            // venues y mapa id->DTO
             List<VenueListDTO> venues = venueService.findByOwnerId(ownerId);
             Map<Long, VenueListDTO> venuesMap = venues.stream()
                     .collect(Collectors.toMap(VenueListDTO::getId, v -> v, (a,b)->a, LinkedHashMap::new));
 
-            // calcular la última reserva por venue (formateada)
             DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
             Map<Long, String> lastReservationStartByVenue = reservations == null
                     ? Map.of()
@@ -129,7 +111,6 @@ public class OwnerDashboardController {
                             )
                     ));
 
-            // pasar todo al modelo
             model.addAttribute("reservations", reservations != null ? reservations : List.of());
             model.addAttribute("revenueByVenue", revenue);
             model.addAttribute("metrics", metrics);
@@ -161,7 +142,6 @@ public class OwnerDashboardController {
             return "dashboard/owner/overview";
         }
     }
-
 
     @GetMapping("/venues")
     public String listVenues(@RequestParam(value = "ownerId", required = false) Long ownerId,
@@ -240,11 +220,29 @@ public class OwnerDashboardController {
         }
 
         try {
+            // 1. Crear el venue (aún sin foto)
             var saved = venueService.createVenue(dto);
-            log.info("Venue creada con id={} ownerId={}", saved.getId(), dto.getOwnerId());
-            ra.addFlashAttribute("success", "Complejo creado correctamente (id=" + saved.getId() + ")");
-            // redirect a la lista del owner (ownerId como query opcional)
-            return "redirect:/dashboard/owner/venues?ownerId=" + dto.getOwnerId();
+            Long venueId = saved.getId();
+            Long ownerId = dto.getOwnerId();
+
+            // 2. Procesar la foto si se envió
+            if (dto.getMainPhotoFile() != null && !dto.getMainPhotoFile().isEmpty()) {
+                // Guardar la foto usando el ID del venue y el ownerId
+                String photoPath = fileStorageService.saveFile(
+                        dto.getMainPhotoFile(),
+                        ownerId,
+                        "venues",
+                        venueId,
+                        "venue_photo"
+                );
+                // Actualizar la URL en la entidad (asumiendo que venueService tiene un método para actualizar foto)
+                venueService.updateVenuePhoto(venueId, photoPath);
+            }
+
+            log.info("Venue creada con id={} ownerId={}", venueId, ownerId);
+            ra.addFlashAttribute("success", "Complejo creado correctamente (id=" + venueId + ")");
+            return "redirect:/dashboard/owner/venues?ownerId=" + ownerId;
+
         } catch (Exception ex) {
             log.error("Error creando venue: ", ex);
             model.addAttribute("venue", dto);
@@ -261,7 +259,7 @@ public class OwnerDashboardController {
                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                Authentication auth,
                                Model model,
-                               HttpServletRequest request) { // <-- agregado
+                               HttpServletRequest request) {
         try {
             if (ownerId == null) {
                 ownerId = ownerDashboardService.getOwnerIdFromAuth(auth);
@@ -302,7 +300,7 @@ public class OwnerDashboardController {
             Map<Long, Double> revenue = ownerDashboardService.getMonthlyRevenueByVenue(ownerId, y, m);
             if (revenue == null) revenue = Map.of();
 
-            model.addAttribute("revenueByVenue", revenue); // coincide con plantilla revenue.html
+            model.addAttribute("revenueByVenue", revenue);
             model.addAttribute("ownerId", ownerId);
             model.addAttribute("year", y);
             model.addAttribute("month", m);
@@ -322,5 +320,162 @@ public class OwnerDashboardController {
         m.put("totalRevenue", 0.0);
         m.put("occupancyRate", 0.0);
         return m;
+    }
+
+    @GetMapping("/venues/{id}/edit")
+    public String editVenueForm(@PathVariable Long id,
+                                @RequestParam(value = "ownerId", required = false) Long ownerId,
+                                Authentication auth,
+                                Model model) {
+        try {
+            if (ownerId == null) {
+                ownerId = ownerDashboardService.getOwnerIdFromAuth(auth);
+            }
+
+            VenueResponseDTO venue = venueService.findById(id)
+                    .orElseThrow(() -> new NotFoundException("Complejo no encontrado"));
+
+            if (!venue.getOwner().getId().equals(ownerId)) {
+                throw new IllegalArgumentException("No tienes permisos para editar este complejo");
+            }
+
+            VenueRequestDTO dto = VenueRequestDTO.builder()
+                    .ownerId(ownerId)
+                    .name(venue.getName())
+                    .address(venue.getAddress())
+                    .timeZone(venue.getTimeZone())
+                    .mainPhotoUrl(venue.getMainPhotoUrl())
+                    .lat(venue.getLat())
+                    .lng(venue.getLng())
+                    .active(venue.isActive())                     // <-- aquí
+                    .allowOnsitePayment(venue.isAllowOnsitePayment()) // <-- aquí
+                    .allowBankTransfer(venue.isAllowBankTransfer())   // <-- aquí
+                    .allowOnlinePayment(venue.isAllowOnlinePayment()) // <-- aquí
+                    .build();
+
+            model.addAttribute("venue", dto);
+            model.addAttribute("ownerId", ownerId);
+            model.addAttribute("editingId", id);
+            return "dashboard/owner/venue-form";
+
+        } catch (Exception e) {
+            log.error("Error cargando formulario de edición", e);
+            model.addAttribute("error", "No se pudo cargar el complejo: " + e.getMessage());
+            model.addAttribute("ownerId", ownerId);
+            model.addAttribute("venue", new VenueRequestDTO());
+            return "dashboard/owner/venue-form";
+        }
+    }
+
+    @PostMapping("/venues/{id}/edit")
+    public String updateVenue(@PathVariable Long id,
+                              @Valid @ModelAttribute("venue") VenueRequestDTO dto,
+                              BindingResult bindingResult,
+                              Authentication auth,
+                              RedirectAttributes ra,
+                              Model model) {
+        log.info("POST /dashboard/owner/venues/{}/edit - dto recibido: {}", id, dto);
+
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("venue", dto);
+            model.addAttribute("ownerId", dto.getOwnerId());
+            model.addAttribute("editingId", id);
+            model.addAttribute("error", "Corrige los campos obligatorios.");
+            return "dashboard/owner/venue-form";
+        }
+
+        try {
+            // Asegurar que el ownerId coincide con el usuario autenticado (opcional)
+            Long ownerId = dto.getOwnerId();
+            if (ownerId == null) {
+                ownerId = ownerDashboardService.getOwnerIdFromAuth(auth);
+                dto.setOwnerId(ownerId);
+            }
+
+            // Obtener el venue existente
+            VenueResponseDTO existing = venueService.findById(id)
+                    .orElseThrow(() -> new NotFoundException("Complejo no encontrado"));
+
+            // Verificar que el owner sea el dueño
+            if (!existing.getOwner().getId().equals(ownerId)) {
+                throw new IllegalArgumentException("No tienes permisos para editar este complejo");
+            }
+
+            // Procesar nueva foto si se subió
+            String photoPath = null;
+            if (dto.getMainPhotoFile() != null && !dto.getMainPhotoFile().isEmpty()) {
+                // Guardar nueva foto (elimina la anterior opcionalmente)
+                photoPath = fileStorageService.saveFile(
+                        dto.getMainPhotoFile(),
+                        ownerId,
+                        "venues",
+                        id,
+                        "venue_photo"
+                );
+            }
+
+            // Actualizar el venue en el servicio (se debe modificar el servicio para recibir el DTO con posibles cambios)
+            // Para simplificar, pasamos los datos actualizados
+            VenueRequestDTO updateDto = VenueRequestDTO.builder()
+                    .ownerId(ownerId)
+                    .name(dto.getName())
+                    .address(dto.getAddress())
+                    .timeZone(dto.getTimeZone())
+                    .mainPhotoUrl(photoPath != null ? photoPath : dto.getMainPhotoUrl()) // si no se sube nueva, conserva la anterior
+                    .lat(dto.getLat())
+                    .lng(dto.getLng())
+                    .active(dto.getActive())
+                    .allowOnsitePayment(dto.getAllowOnsitePayment())
+                    .allowBankTransfer(dto.getAllowBankTransfer())
+                    .allowOnlinePayment(dto.getAllowOnlinePayment())
+                    .build();
+
+            venueService.updateVenue(id, updateDto); // implementaremos este método
+
+            ra.addFlashAttribute("success", "Complejo actualizado correctamente.");
+            return "redirect:/dashboard/owner/venues?ownerId=" + ownerId;
+
+        } catch (Exception e) {
+            log.error("Error actualizando complejo", e);
+            model.addAttribute("venue", dto);
+            model.addAttribute("ownerId", dto.getOwnerId());
+            model.addAttribute("editingId", id);
+            model.addAttribute("error", "Ocurrió un error actualizando el complejo: " + e.getMessage());
+            return "dashboard/owner/venue-form";
+        }
+    }
+
+    @PostMapping("/venues/{id}/delete")
+    public String deleteVenue(@PathVariable Long id,
+                              @RequestParam(value = "ownerId", required = false) Long ownerId,
+                              Authentication auth,
+                              RedirectAttributes ra) {
+        try {
+            if (ownerId == null) {
+                ownerId = ownerDashboardService.getOwnerIdFromAuth(auth);
+            }
+
+            // Verificar que el venue pertenezca al owner
+            VenueResponseDTO venue = venueService.findById(id)
+                    .orElseThrow(() -> new NotFoundException("Complejo no encontrado"));
+
+            if (!venue.getOwner().getId().equals(ownerId)) {
+                throw new IllegalArgumentException("No tienes permisos para eliminar este complejo");
+            }
+
+            // Verificar si tiene canchas asociadas
+            if (!fieldService.findByVenueId(id).isEmpty()) {
+                throw new IllegalStateException("No se puede eliminar el complejo porque tiene canchas registradas. Elimina primero las canchas.");
+            }
+
+            // Eliminar el venue (incluye foto si existe)
+            venueService.deleteVenue(id);
+
+            ra.addFlashAttribute("success", "Complejo eliminado correctamente.");
+        } catch (Exception e) {
+            log.error("Error eliminando complejo", e);
+            ra.addFlashAttribute("error", "No se pudo eliminar el complejo: " + e.getMessage());
+        }
+        return "redirect:/dashboard/owner/venues?ownerId=" + ownerId;
     }
 }

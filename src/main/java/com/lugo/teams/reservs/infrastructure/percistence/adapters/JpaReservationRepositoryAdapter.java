@@ -132,7 +132,10 @@ public class JpaReservationRepositoryAdapter implements ReservationRepository {
         );
     }
 
-
+    @Override
+    public boolean existsByFieldIdAndStartDateTimeAfter(Long fieldId, LocalDateTime dateTime) {
+        return repo.existsByFieldIdAndStartDateTimeAfter(fieldId, dateTime);
+    }
 
 
 }

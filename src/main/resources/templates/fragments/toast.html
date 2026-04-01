@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<th:block th:fragment="toast">
+    <!-- Contenedor de toasts centrado arriba -->
+    <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1056; width: auto; max-width: 90%;">
+        <!-- Solo mostrar si hay mensaje -->
+        <div th:if="${alertMessage != null}">
+            <div id="globalToast"
+                 class="toast fifa-toast"
+                 th:classappend="${alertType == 'success' ? ' bg-success text-white' :
+                                 (alertType == 'danger' ? ' bg-danger text-white' :
+                                  (alertType == 'warning' ? ' bg-warning text-dark' : ' bg-info text-white'))}"
+                 role="alert"
+                 aria-live="assertive"
+                 aria-atomic="true"
+                 data-bs-autohide="true"
+                 data-bs-delay="5000"
+                 style="width: 100%; max-width: 350px; margin: 0 auto;">
+
+                <div class="toast-header"
+                     th:classappend="${alertType == 'success' ? ' bg-success text-white border-0' :
+                                     (alertType == 'danger' ? ' bg-danger text-white border-0' :
+                                      (alertType == 'warning' ? ' bg-warning text-dark border-0' : ' bg-info text-white border-0'))}">
+                    <i class="bi me-2 fs-5" th:switch="${alertType}">
+                        <i th:case="'success'" class="bi bi-trophy-fill"></i>
+                        <i th:case="'warning'" class="bi bi-exclamation-triangle-fill"></i>
+                        <i th:case="'danger'" class="bi bi-x-circle-fill"></i>
+                        <i th:case="*" class="bi bi-info-circle-fill"></i>
+                    </i>
+                    <strong class="me-auto text-uppercase fw-bold" th:switch="${alertType}">
+                        <span th:case="'success'">¡GOAL!</span>
+                        <span th:case="'warning'">¡TARJETA AMARILLA!</span>
+                        <span th:case="'danger'">¡TARJETA ROJA!</span>
+                        <span th:case="*">VAR</span>
+                    </strong>
+                    <button type="button" class="btn-close" th:classappend="${alertType != 'warning'} ? 'btn-close-white' : ''" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+                </div>
+                <div class="toast-body fw-medium" th:text="${alertMessage}"></div>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

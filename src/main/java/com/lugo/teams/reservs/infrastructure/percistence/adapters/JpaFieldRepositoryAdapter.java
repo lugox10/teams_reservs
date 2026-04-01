@@ -41,6 +41,10 @@ public class JpaFieldRepositoryAdapter implements FieldRepository {
         return repo.findByActiveTrue();
     }
 
+    @Override
+    public void deleteById(Long id) {
+        repo.deleteById(id);
+    }
 
 
     @Override
@@ -55,6 +59,7 @@ public class JpaFieldRepositoryAdapter implements FieldRepository {
         List<LocalDateTime> booked = repo.findBookedStartDateTimesBetween(field, start, end);
         return booked.stream().map(LocalDateTime::toLocalTime).toList();
     }
+
 
 
 

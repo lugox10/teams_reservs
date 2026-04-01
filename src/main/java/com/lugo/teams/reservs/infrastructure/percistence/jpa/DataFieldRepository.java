@@ -44,10 +44,4 @@ public interface DataFieldRepository extends JpaRepository<Field, Long> {
     );
 
 
-
-
-
-
-
-
 }

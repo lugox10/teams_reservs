@@ -23,6 +23,7 @@ public class Field extends BaseEntity {
     private String name; // Ej: "Cancha A - Sintética"
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "field_type", nullable = false, length = 50)
     private FieldType fieldType;
 
     @Enumerated(EnumType.STRING)

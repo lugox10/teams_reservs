@@ -25,11 +25,9 @@ public interface FieldService {
 
     List<FieldDTO> findActiveFields();
 
-
-
     Optional<FieldDetailDTO> findDetailById(Long id);
 
-
+    void deleteField(Long id);
 
     List<FieldSummaryDTO> findSummariesByVenueId(Long id);
 
