@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 public interface FieldService {
 
-    FieldDTO createField(FieldRequestDTO dto);
+    FieldDTO createField(Long venueId, FieldRequestDTO dto);
 
     FieldDTO updateField(Long id, FieldDTO dto);
 
@@ -25,11 +25,9 @@ public interface FieldService {
 
     List<FieldDTO> findActiveFields();
 
-
-
     Optional<FieldDetailDTO> findDetailById(Long id);
 
-
+    void deleteField(Long id);
 
     List<FieldSummaryDTO> findSummariesByVenueId(Long id);
 

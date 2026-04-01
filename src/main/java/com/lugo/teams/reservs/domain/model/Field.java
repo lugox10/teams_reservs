@@ -23,6 +23,7 @@ public class Field extends BaseEntity {
     private String name; // Ej: "Cancha A - Sintética"
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "field_type", nullable = false, length = 50)
     private FieldType fieldType;
 
     @Enumerated(EnumType.STRING)
@@ -70,7 +71,5 @@ public class Field extends BaseEntity {
     @JoinColumn(name = "venue_id")
     private Venue venue;
 
-    @OneToMany(mappedBy = "field", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<TimeSlot> timeSlots = new ArrayList<>();
+
 }

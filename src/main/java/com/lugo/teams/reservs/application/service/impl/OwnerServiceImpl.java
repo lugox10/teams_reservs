@@ -30,20 +30,28 @@ public class OwnerServiceImpl implements OwnerService {
 
         String emailNorm = dto.getEmail().trim().toLowerCase();
         String username = dto.getUsername().trim();
+        String phone = dto.getPhone() != null ? dto.getPhone().trim() : null;
 
+        // Validaciones de unicidad (ya existentes)
         if (reservUserRepository.existsByEmail(emailNorm) || ownerRepository.existsByEmail(emailNorm)) {
             throw new ConflictException("Email ya registrado");
         }
         if (reservUserRepository.existsByUsername(username)) {
             throw new ConflictException("Username ya registrado");
         }
+        // 🔽 NUEVA VALIDACIÓN: teléfono único en reserv_users
+        if (phone != null && !phone.isEmpty()) {
+            if (reservUserRepository.findByPhone(phone).isPresent()) {
+                throw new ConflictException("El teléfono ya está registrado");
+            }
+        }
 
         // 1) crear ReservUser (auth)
         ReservUser user = new ReservUser();
         user.setUsername(username);
         user.setEmail(emailNorm);
-        user.setFirstName(dto.getName());
-        user.setPhone(dto.getPhone());
+        user.setFirstName(dto.getName());   // nombre comercial como nombre de pila (opcional)
+        user.setPhone(phone);
         user.setIdentification(null);
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setRole(ReservUserRole.OWNER);
@@ -53,10 +61,8 @@ public class OwnerServiceImpl implements OwnerService {
         Owner owner = new Owner();
         owner.setName(dto.getName());
         owner.setEmail(emailNorm);
-        owner.setPhone(dto.getPhone());
+        owner.setPhone(phone);
         owner.setAddress(dto.getAddress());
-        // opcional: guardar password también en owner.password si querías (no recomendable duplicar)
-        owner.setPassword(null);
         owner.setUser(savedUser);
         Owner savedOwner = ownerRepository.save(owner);
 
